@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pharmacy Stock — รับสินค้าเข้า</title>
+<style>
+:root{--pink:#d94f83;--pink-dark:#b83268;--pink-pale:#fff0f6;--ink:#29232a;--muted:#756b72;--line:#eadde3;--ok:#18794e;--bad:#b42318}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(145deg,#fff1f7,#f5f7ff);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:var(--ink);padding:24px 14px}
+.wrap{max-width:760px;margin:auto}
+.card{background:#fff;border:1px solid #f0dce5;border-radius:22px;box-shadow:0 12px 36px #7d315014;overflow:hidden}
+.hero{padding:26px 24px 20px;text-align:center;background:var(--pink-pale);border-bottom:1px solid #f4dbe5}
+.logo{width:58px;height:58px;display:grid;place-items:center;border-radius:18px;background:#fff;margin:0 auto 10px;font-size:30px}
+h1{font-size:25px;margin:0;color:var(--pink-dark)}
+.subtitle{color:var(--muted);font-size:14px;margin-top:6px}
+form{padding:24px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.field{display:flex;flex-direction:column;gap:7px}
+.field.full{grid-column:1/-1}
+label{font-size:14px;font-weight:650}
+input,select,textarea{width:100%;font:inherit;font-size:15px;padding:12px 13px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--pink);box-shadow:0 0 0 3px #d94f831c}
+textarea{min-height:86px;resize:vertical}
+.help{font-size:12px;color:var(--muted);line-height:1.5}
+.actions{display:flex;gap:10px;margin-top:22px;align-items:center;flex-wrap:wrap}
+button{font:inherit;border:0;border-radius:12px;padding:13px 18px;cursor:pointer;font-weight:700}
+.submit{background:var(--pink);color:#fff;flex:1;min-width:180px}
+.submit:hover{background:var(--pink-dark)}
+.submit:disabled{opacity:.6;cursor:wait}
+.reset{background:#f6f0f3;color:#54454d}
+.notice{display:none;margin:0 24px 22px;padding:13px 15px;border-radius:12px;line-height:1.5;font-size:14px;overflow-wrap:anywhere}
+.notice.show{display:block}.notice.ok{background:#eaf7ef;color:var(--ok)}.notice.bad{background:#fff0ef;color:var(--bad)}.notice.info{background:#f1f4ff;color:#3348a5}
+.config{padding:0 24px 22px;border-top:1px solid #f1e5ea;margin-top:0}
+.config summary{cursor:pointer;padding:16px 0 10px;font-size:13px;color:var(--muted)}
+.config label{font-size:12px}
+.config input{font-size:13px}
+.footer{font-size:12px;color:var(--muted);text-align:center;padding:0 24px 22px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}form{padding:18px}.hero{padding:22px 16px}.notice{margin:0 18px 18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main class="card">
+    <header class="hero">
+      <div class="logo" aria-hidden="true">💊</div>
+      <h1>Pharmacy Stock</h1>
+      <div class="subtitle">แบบฟอร์มบันทึกรับสินค้าเข้า</div>
+    </header>
+
+    <form id="stockForm">
+      <div class="grid">
+        <div class="field">
+          <label for="receivedDate">วันที่รับสินค้าเข้า *</label>
+          <input id="receivedDate" name="receivedDate" type="date" required>
+        </div>
+        <div class="field">
+          <label for="productCode">รหัสสินค้า *</label>
+          <input id="productCode" name="productCode" placeholder="เช่น MED001" required maxlength="80">
+        </div>
+        <div class="field">
+          <label for="productName">ชื่อสินค้า *</label>
+          <input id="productName" name="productName" placeholder="กรอกชื่อสินค้า" required maxlength="200">
+        </div>
+        <div class="field">
+          <label for="category">หมวดสินค้า *</label>
+          <input id="category" name="category" placeholder="เช่น ยาใช้ภายนอก" required maxlength="120">
+        </div>
+        <div class="field">
+          <label for="costPrice">ราคาทุน (บาท) *</label>
+          <input id="costPrice" name="costPrice" type="number" min="0" step="0.01" placeholder="0.00" required>
+        </div>
+        <div class="field">
+          <label for="sellingPrice">ราคาขาย (บาท) *</label>
+          <input id="sellingPrice" name="sellingPrice" type="number" min="0" step="0.01" placeholder="0.00" required>
+        </div>
+        <div class="field">
+          <label for="unit">หน่วยนับ *</label>
+          <input id="unit" name="unit" placeholder="เช่น กล่อง, ขวด, แผง" required maxlength="60">
+        </div>
+        <div class="field">
+          <label for="quantity">จำนวนรับเข้า *</label>
+          <input id="quantity" name="quantity" type="number" min="0.001" step="any" placeholder="ระบุจำนวน" required>
+        </div>
+        <div class="field full">
+          <label for="detail">รายละเอียด</label>
+          <textarea id="detail" name="detail" placeholder="รายละเอียดสินค้าเพิ่มเติม (ไม่บังคับ)"></textarea>
+        </div>
+        <div class="field full">
+          <label for="image">ลิงก์รูปภาพ (ไม่บังคับ)</label>
+          <input id="image" name="image" type="url" placeholder="https://...">
+          <div class="help">เวอร์ชันนี้บันทึกลิงก์รูปภาพเท่านั้น ไม่ได้อัปโหลดไฟล์รูปจากเครื่อง</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="submit" id="submitBtn" type="submit">บันทึกรับสินค้าเข้า</button>
+        <button class="reset" type="reset">ล้างข้อมูล</button>
+      </div>
+      <p class="help">* จำเป็นต้องกรอกข้อมูล ระบบจะป้องกันการส่งซ้ำเมื่อส่งซ้ำด้วยรหัสรายการเดิม</p>
+    </form>
+
+    <div id="notice" class="notice" role="status" aria-live="polite"></div>
+
+    <details class="config">
+      <summary>ตั้งค่า URL ของ n8n Webhook</summary>
+      <div class="field">
+        <label for="webhookUrl">Production Webhook URL</label>
+        <input id="webhookUrl" type="url" placeholder="https://โดเมนของคุณ/webhook/receive-stock" autocomplete="url">
+        <div class="help">ใส่ Production URL จาก Node Webhook ใน n8n ไม่ใช่ URL /webhook-test/ และอย่าใส่ URL ของหน้าเว็บฟอร์มในช่องนี้</div>
+      </div>
+      <div class="actions">
+        <button class="reset" id="saveUrl" type="button">บันทึก URL ในเบราว์เซอร์นี้</button>
+      </div>
+    </details>
+    <div class="footer">ข้อมูลจะถูกส่งไปยัง n8n และบันทึกลง Google Sheets เมื่อ Workflow ตั้งค่าและเปิดใช้งานแล้ว</div>
+  </main>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const form = $('stockForm');
+  const notice = $('notice');
+  const submitBtn = $('submitBtn');
+  const urlInput = $('webhookUrl');
+  const STORAGE_URL = 'pharmacy_receive_stock_webhook_url';
+  let currentSubmissionId = makeId();
+
+  function makeId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'sub-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+  }
+  function show(type, message) {
+    notice.className = 'notice show ' + type;
+    notice.textContent = message;
+    notice.scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+  function getWebhookUrl() {
+    return (urlInput.value || '').trim() || localStorage.getItem(STORAGE_URL) || '';
+  }
+  const savedUrl = localStorage.getItem(STORAGE_URL);
+  if (savedUrl) urlInput.value = savedUrl;
+  $('receivedDate').value = new Date().toLocaleDateString('en-CA');
+  $('saveUrl').addEventListener('click', () => {
+    const value = urlInput.value.trim();
+    if (!value) return show('bad', 'กรุณาวาง Production Webhook URL ก่อน');
+    try {
+      const u = new URL(value);
+      if (!['https:', 'http:'].includes(u.protocol)) throw new Error();
+    } catch (_) { return show('bad', 'URL ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง'); }
+    localStorage.setItem(STORAGE_URL, value);
+    show('ok', 'บันทึก URL ในเบราว์เซอร์นี้แล้ว');
+  });
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const url = getWebhookUrl();
+    if (!url) return show('bad', 'ยังไม่ได้ตั้งค่า Webhook URL กรุณาเปิดหัวข้อ “ตั้งค่า URL ของ n8n Webhook” แล้วใส่ Production URL');
+    if (!form.reportValidity()) return;
+    const payload = {
+      submissionId: currentSubmissionId,
+      receivedDate: $('receivedDate').value,
+      productCode: $('productCode').value.trim(),
+      productName: $('productName').value.trim(),
+      category: $('category').value.trim(),
+      detail: $('detail').value.trim(),
+      costPrice: $('costPrice').value,
+      sellingPrice: $('sellingPrice').value,
+      unit: $('unit').value.trim(),
+      quantity: $('quantity').value,
+      image: $('image').value.trim(),
+      status: 'Pending'
+    };
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'กำลังบันทึก...';
+    show('info', 'กำลังส่งข้อมูลไปยังระบบ กรุณารอสักครู่และอย่ากดซ้ำ');
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+      });
+      let result = {};
+      try { result = await response.json(); } catch (_) {}
+      if (!response.ok || result.success !== true) {
+        throw new Error(result.message || ('ระบบตอบกลับ HTTP ' + response.status));
+      }
+      if (result.duplicate) {
+        show('ok', 'รายการนี้ถูกบันทึกไว้แล้ว ระบบไม่ได้เพิ่มข้อมูลซ้ำ รหัส: ' + (result.receiptId || '—'));
+      } else {
+        show('ok', (result.message || 'บันทึกข้อมูลเรียบร้อยแล้ว') + ' รหัสรายการ: ' + (result.receiptId || '—'));
+      }
+      form.reset();
+      $('receivedDate').value = new Date().toLocaleDateString('en-CA');
+      currentSubmissionId = makeId();
+    } catch (err) {
+      show('bad', 'บันทึกไม่สำเร็จหรือยังยืนยันผลไม่ได้: ' + (err.message || 'เชื่อมต่อไม่ได้') + ' — อย่าเพิ่งส่งรายการใหม่ หากไม่แน่ใจว่าบันทึกไปแล้วหรือไม่ ให้ส่งซ้ำด้วยรหัสเดิมหลังตรวจสอบชีต เพื่อป้องกันข้อมูลซ้ำ');
+      // Keep currentSubmissionId unchanged for retry so the backend can detect duplicate attempts.
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'บันทึกรับสินค้าเข้า';
+    }
+  });
+})();
+</script>
+</body>
+</html>
