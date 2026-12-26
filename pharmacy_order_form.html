@@ -1,153 +1,172 @@
-<!DOCTYPE html>
+from pathlib import Path
+
+html = r'''<!DOCTYPE html>
 <html lang="th">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pharmacy Order — ฟอร์มสั่งซื้อ</title>
+<title>แบบฟอร์มสั่งซื้อสินค้า</title>
 <style>
-:root{--pink:#d94b87;--pink2:#fbe8f1;--ink:#332a31;--muted:#766b73;--line:#eadde4;--bg:#fff8fb;--green:#18794e;--red:#b42318}
-*{box-sizing:border-box}
-body{margin:0;background:linear-gradient(135deg,#fff7fb,#f4f8ff);font-family:Tahoma,"Noto Sans Thai",Arial,sans-serif;color:var(--ink);padding:22px}
-.wrap{max-width:820px;margin:0 auto;background:white;border:1px solid var(--line);border-radius:24px;overflow:hidden;box-shadow:0 12px 38px #6d2b4c12}
-.hero{padding:26px 28px;background:linear-gradient(120deg,#d94b87,#ef83ae);color:#fff}
-.hero h1{margin:0 0 8px;font-size:26px}.hero p{margin:0;line-height:1.6;opacity:.96}
-main{padding:26px 28px 30px}
-.notice{background:#fff5d9;border:1px solid #f2dfa0;padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.65;margin-bottom:20px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.field{display:flex;flex-direction:column;gap:7px}.wide{grid-column:1/-1}
-label{font-size:14px;font-weight:700}
-input,select,textarea{font:inherit;padding:12px 13px;border:1px solid #d9cbd3;border-radius:11px;background:#fff;min-width:0;width:100%;color:var(--ink)}
-input:focus,select:focus{outline:3px solid #f7d2e3;border-color:var(--pink)}
-.help{font-size:12px;color:var(--muted);line-height:1.5}
-.actions{display:flex;gap:10px;margin-top:22px}
-button{border:0;border-radius:12px;padding:13px 18px;font:inherit;font-weight:700;cursor:pointer}
-.primary{background:var(--pink);color:white;flex:1}.secondary{background:#f3edf1;color:#594c54}
-button:disabled{opacity:.55;cursor:wait}
-#result{display:none;margin-top:18px;padding:15px;border-radius:12px;line-height:1.7;white-space:pre-wrap}
-#result.ok{display:block;background:#eaf8f0;color:#145c38;border:1px solid #b9e5ca}
-#result.err{display:block;background:#fff0ef;color:#8b211b;border:1px solid #f4c5c1}
-details{margin-top:25px;border-top:1px solid var(--line);padding-top:16px}
-summary{cursor:pointer;font-weight:700;color:#665661}
-.config{margin-top:14px;display:grid;gap:12px}
-.footer{font-size:12px;color:var(--muted);line-height:1.65;margin-top:18px}
-@media(max-width:600px){body{padding:10px}.hero,main{padding:20px}.grid{grid-template-columns:1fr}.wide{grid-column:auto}.hero h1{font-size:22px}}
+  :root { --blue:#5aa9e6; --pink:#ffe6f0; --ink:#263238; }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; padding:24px 14px; font-family:Tahoma,Arial,sans-serif;
+    background:linear-gradient(135deg,#e8f5ff,#fff0f6); color:var(--ink);
+  }
+  .card {
+    max-width:680px; margin:0 auto; background:#fff; padding:26px;
+    border-radius:20px; box-shadow:0 8px 28px rgba(40,90,130,.12);
+  }
+  h1 { margin:0 0 8px; text-align:center; color:#2879b9; font-size:25px; }
+  .intro { text-align:center; color:#657780; margin:0 0 22px; font-size:14px; }
+  label { display:block; font-weight:700; margin:15px 0 7px; font-size:14px; }
+  input, textarea {
+    width:100%; border:1px solid #cbdbe5; border-radius:10px; padding:12px;
+    font:inherit; background:#fbfdff; outline:none;
+  }
+  input:focus, textarea:focus { border-color:var(--blue); box-shadow:0 0 0 3px #5aa9e622; }
+  textarea { min-height:86px; resize:vertical; }
+  .required { color:#d94b7b; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
+  button {
+    width:100%; border:0; border-radius:12px; padding:14px; margin-top:22px;
+    background:linear-gradient(90deg,#4d9fe0,#f18bb2); color:white;
+    font-size:16px; font-weight:700; cursor:pointer;
+  }
+  button:disabled { opacity:.6; cursor:wait; }
+  .small { font-size:12px; color:#71828b; line-height:1.6; margin-top:14px; }
+  .status { margin-top:14px; padding:12px; border-radius:10px; display:none; line-height:1.5; }
+  .status.ok { display:block; background:#e9f8ef; color:#17653a; }
+  .status.err { display:block; background:#fff0f0; color:#9c2929; }
+  details { margin-top:22px; border-top:1px solid #e6edf2; padding-top:15px; }
+  summary { cursor:pointer; font-weight:700; color:#2879b9; }
+  @media(max-width:520px) { .card{padding:20px 16px} .grid{grid-template-columns:1fr} h1{font-size:22px} }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="hero">
-    <h1>🛍️ ฟอร์มสั่งซื้อสินค้า</h1>
-    <p>ร้านยา · กรอกรหัสสินค้าและจำนวนที่ต้องการ ระบบจะตรวจสอบสินค้าและสต๊อกผ่าน n8n</p>
-  </header>
-  <main>
-    <div class="notice">ℹ️ ฟอร์มนี้ส่งคำขอสั่งซื้อไปยัง n8n เท่านั้น ราคาขาย ยอดชำระ และสต๊อกต้องตรวจจาก Google Sheets ฝั่ง Workflow เพื่อป้องกันข้อมูลคลาดเคลื่อน</div>
-    <form id="orderForm">
-      <div class="grid">
-        <div class="field">
-          <label for="orderDate">วันที่สั่งซื้อ</label>
-          <input id="orderDate" name="orderDate" type="date" required>
-        </div>
-        <div class="field">
-          <label for="lineId">Customer LINE ID</label>
-          <input id="lineId" name="lineId" placeholder="เช่น Uxxxxxxxx..." required autocomplete="off">
-          <span class="help">ใช้ LINE userId ที่ได้จาก LINE Messaging API ไม่ใช่ชื่อแสดงผลหรือ LINE @ID</span>
-        </div>
-        <div class="field">
-          <label for="productCode">รหัสสินค้า</label>
-          <input id="productCode" name="productCode" placeholder="เช่น A001" required autocomplete="off">
-        </div>
-        <div class="field">
-          <label for="quantity">จำนวนที่สั่ง</label>
-          <input id="quantity" name="quantity" type="number" min="1" step="1" placeholder="เช่น 2" required>
-        </div>
-        <div class="field wide">
-          <label for="note">หมายเหตุ (ไม่บังคับ)</label>
-          <input id="note" name="note" maxlength="300" placeholder="รายละเอียดเพิ่มเติม">
-        </div>
-      </div>
-      <div class="actions">
-        <button class="primary" id="submitBtn" type="submit">ส่งคำสั่งซื้อ</button>
-        <button class="secondary" type="reset">ล้างข้อมูล</button>
-      </div>
-    </form>
-    <div id="result" role="status" aria-live="polite"></div>
+<main class="card">
+  <h1>🛍️ แบบฟอร์มสั่งซื้อสินค้า</h1>
+  <p class="intro">กรอกข้อมูลลูกค้าและรายการสินค้าที่ต้องการสั่งซื้อ</p>
 
-    <details>
-      <summary>⚙️ ตั้งค่า URL ของ n8n Webhook</summary>
-      <div class="config">
-        <div class="field">
-          <label for="webhookUrl">Production Webhook URL</label>
-          <input id="webhookUrl" type="url" placeholder="https://your-domain/webhook/order">
-          <span class="help">ใส่ Production URL จาก Webhook Node ของ Workflow สั่งซื้อใน n8n ไม่ใช่ URL ที่มี /webhook-test/</span>
-        </div>
-        <button class="secondary" id="saveUrl" type="button">บันทึก URL ในเบราว์เซอร์นี้</button>
+  <form id="orderForm">
+    <label for="orderDate">วันที่สั่งซื้อ <span class="required">*</span></label>
+    <input id="orderDate" name="orderDate" type="date" required>
+
+    <label for="customerName">ชื่อ–นามสกุลลูกค้า <span class="required">*</span></label>
+    <input id="customerName" name="customerName" autocomplete="name" required placeholder="กรอกชื่อและนามสกุล">
+
+    <label for="customerAddress">ที่อยู่จัดส่ง <span class="required">*</span></label>
+    <textarea id="customerAddress" name="customerAddress" autocomplete="street-address" required placeholder="บ้านเลขที่ หมู่/ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์"></textarea>
+
+    <div class="grid">
+      <div>
+        <label for="customerPhone">เบอร์โทรศัพท์ <span class="required">*</span></label>
+        <input id="customerPhone" name="customerPhone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="เช่น 08xxxxxxxx">
       </div>
-    </details>
-    <p class="footer">หมายเหตุ: ฟอร์มนี้ยังไม่ตัดสต๊อกหรือส่งข้อความ LINE ด้วยตัวเอง ต้องมี n8n Workflow รองรับการตรวจ Products List, บันทึก Orders, จัดการการตัดสต๊อก และส่งข้อความผ่าน LINE Messaging API ก่อนใช้งานจริง</p>
-  </main>
-</div>
+      <div>
+        <label for="customerEmail">อีเมล (ถ้ามี)</label>
+        <input id="customerEmail" name="customerEmail" type="email" autocomplete="email" placeholder="name@example.com">
+      </div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <label for="productCode">รหัสสินค้า <span class="required">*</span></label>
+        <input id="productCode" name="productCode" required placeholder="กรอกรหัสสินค้า">
+      </div>
+      <div>
+        <label for="quantity">จำนวนที่สั่ง <span class="required">*</span></label>
+        <input id="quantity" name="quantity" type="number" min="1" step="1" required value="1">
+      </div>
+    </div>
+
+    <label for="note">หมายเหตุ (ถ้ามี)</label>
+    <textarea id="note" name="note" placeholder="รายละเอียดเพิ่มเติม"></textarea>
+
+    <button id="submitBtn" type="submit">ส่งคำสั่งซื้อ</button>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+    <p class="small">ข้อมูลจะถูกส่งไปยัง n8n ผ่าน Webhook ที่ตั้งค่าไว้ในส่วนการตั้งค่าด้านล่าง กรุณาตรวจสอบความถูกต้องก่อนส่ง</p>
+  </form>
+
+  <details>
+    <summary>⚙️ ตั้งค่าการเชื่อมต่อ n8n</summary>
+    <label for="webhookUrl">Production Webhook URL</label>
+    <input id="webhookUrl" type="url" placeholder="https://your-n8n-domain/webhook/order-form">
+    <p class="small">ใส่ URL ของ Production Webhook จาก n8n แล้วกดนอกช่องเพื่อบันทึกไว้ในหน้านี้ หากเปิดไฟล์ในเบราว์เซอร์อื่นหรือเครื่องอื่น อาจต้องตั้งค่า URL ใหม่</p>
+  </details>
+</main>
+
 <script>
-const $ = id => document.getElementById(id);
-const storageKey = 'pharmacyOrderWebhookUrl';
-function localDate(){
-  const d = new Date();
-  const local = new Date(d.getTime() - d.getTimezoneOffset()*60000);
-  return local.toISOString().slice(0,10);
-}
-$('orderDate').value = localDate();
-try { $('webhookUrl').value = localStorage.getItem(storageKey) || ''; } catch(e) {}
-$('saveUrl').addEventListener('click', () => {
-  const url = $('webhookUrl').value.trim();
-  if (!url) { showResult('กรุณาใส่ Production Webhook URL ก่อน', false); return; }
-  try {
-    const parsed = new URL(url);
-    if (!['http:','https:'].includes(parsed.protocol)) throw new Error();
-    localStorage.setItem(storageKey, url);
-    showResult('บันทึก URL ในเบราว์เซอร์นี้แล้ว', true);
-  } catch(e) { showResult('URL ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง', false); }
-});
-function showResult(message, ok){
-  const el = $('result'); el.textContent = message; el.className = ok ? 'ok' : 'err'; el.style.display='block';
-}
-$('orderForm').addEventListener('reset', () => setTimeout(() => {$('orderDate').value=localDate(); $('result').style.display='none';},0));
-$('orderForm').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const url = $('webhookUrl').value.trim();
-  if (!url) { showResult('กรุณาตั้งค่า Production Webhook URL ก่อนส่งคำสั่งซื้อ', false); document.querySelector('details').open=true; return; }
-  const qty = Number($('quantity').value);
-  if (!Number.isInteger(qty) || qty < 1) { showResult('จำนวนที่สั่งต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป', false); return; }
-  const submitBtn = $('submitBtn');
-  submitBtn.disabled = true; submitBtn.textContent = 'กำลังส่งคำสั่งซื้อ…';
-  const payload = {
-    submissionId: (crypto.randomUUID ? crypto.randomUUID() : 'ord-' + Date.now() + '-' + Math.random().toString(16).slice(2)),
-    orderDate: $('orderDate').value,
-    customerLineId: $('lineId').value.trim(),
-    productCode: $('productCode').value.trim(),
-    quantity: qty,
-    note: $('note').value.trim(),
-    source: 'html-order-form'
-  };
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {'Content-Type':'text/plain;charset=UTF-8'},
-      body: JSON.stringify(payload)
-    });
-    const raw = await response.text();
-    let data = {};
-    try { data = JSON.parse(raw); } catch(e) {}
-    if (!response.ok || data.success === false) {
-      showResult(data.message || ('ส่งคำสั่งซื้อไม่สำเร็จ (HTTP ' + response.status + ') กรุณาตรวจสอบ Executions ใน n8n ก่อนส่งซ้ำ'), false);
-    } else {
-      showResult(data.message || 'ส่งคำสั่งซื้อถึงระบบแล้ว กรุณารอการยืนยันจาก LINE OA', true);
-      $('productCode').value=''; $('quantity').value=''; $('note').value='';
+  const dateInput = document.getElementById('orderDate');
+  dateInput.value = new Date().toLocaleDateString('en-CA');
+  const webhookInput = document.getElementById('webhookUrl');
+  const statusBox = document.getElementById('status');
+  const submitBtn = document.getElementById('submitBtn');
+
+  // เก็บ URL ไว้เฉพาะในหน้าเว็บนี้ ไม่เก็บข้อมูล LINE ID หรือข้อมูลลูกค้าใน localStorage
+  webhookInput.addEventListener('change', () => {
+    webhookInput.dataset.configured = webhookInput.value.trim() ? 'yes' : 'no';
+  });
+
+  document.getElementById('orderForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const webhookUrl = webhookInput.value.trim();
+    if (!webhookUrl) {
+      statusBox.className = 'status err';
+      statusBox.textContent = 'กรุณาเปิด “ตั้งค่าการเชื่อมต่อ n8n” แล้วใส่ Production Webhook URL ก่อนส่ง';
+      return;
     }
-  } catch(err) {
-    showResult('ยังไม่ได้รับคำยืนยันจาก n8n อาจเกิดปัญหาเครือข่ายหรือ CORS กรุณาตรวจสอบ Executions ใน n8n ก่อนส่งซ้ำ เพื่อป้องกันคำสั่งซื้อซ้ำ', false);
-  } finally {
-    submitBtn.disabled = false; submitBtn.textContent = 'ส่งคำสั่งซื้อ';
-  }
-});
+    if (!/^https?:\/\//i.test(webhookUrl)) {
+      statusBox.className = 'status err';
+      statusBox.textContent = 'URL ไม่ถูกต้อง กรุณาตรวจสอบ Webhook URL';
+      return;
+    }
+
+    const payload = {
+      submissionId: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2),
+      orderDate: document.getElementById('orderDate').value,
+      customer: {
+        fullName: document.getElementById('customerName').value.trim(),
+        address: document.getElementById('customerAddress').value.trim(),
+        phone: document.getElementById('customerPhone').value.trim(),
+        email: document.getElementById('customerEmail').value.trim()
+      },
+      productCode: document.getElementById('productCode').value.trim(),
+      quantity: Number(document.getElementById('quantity').value),
+      note: document.getElementById('note').value.trim(),
+      source: 'html-order-form'
+    };
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'กำลังส่งข้อมูล...';
+    statusBox.className = 'status';
+    statusBox.textContent = '';
+
+    try {
+      const response = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      statusBox.className = 'status ok';
+      statusBox.textContent = 'ส่งคำสั่งซื้อแล้ว หากระบบ n8n ทำงานปกติ ข้อมูลจะถูกส่งไปประมวลผลต่อ';
+      document.getElementById('productCode').value = '';
+      document.getElementById('quantity').value = '1';
+      document.getElementById('note').value = '';
+    } catch (error) {
+      statusBox.className = 'status err';
+      statusBox.textContent = 'ส่งข้อมูลไม่สำเร็จ กรุณาตรวจสอบ Webhook URL, สถานะ Workflow ใน n8n และการตั้งค่า CORS แล้วลองอีกครั้ง';
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'ส่งคำสั่งซื้อ';
+    }
+  });
 </script>
 </body>
 </html>
+'''
+
+path = Path("/mnt/data/pharmacy_order_form_customer_details.html")
+path.write_text(html, encoding="utf-8")
+print(f"สร้างไฟล์เรียบร้อย: {path}")
