@@ -26,6 +26,13 @@
   textarea { min-height:86px; resize:vertical; }
   .required { color:#d94b7b; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
+  .grid-3 { display:grid; grid-template-columns:1fr 1.6fr 1fr; gap:0 14px; }
+  .summary-box {
+    margin-top:12px; padding:12px 14px; border-radius:12px;
+    background:#f4f9ff; border:1px solid #d5e8f7;
+    display:flex; justify-content:space-between; align-items:center; font-size:14px;
+  }
+  .summary-box strong { color:#2879b9; font-size:16px; }
   button {
     width:100%; border:0; border-radius:12px; padding:14px; margin-top:22px;
     background:linear-gradient(90deg,#4d9fe0,#f18bb2); color:white;
@@ -38,13 +45,17 @@
   .status.err { display:block; background:#fff0f0; color:#9c2929; }
   details { margin-top:22px; border-top:1px solid #e6edf2; padding-top:15px; }
   summary { cursor:pointer; font-weight:700; color:#2879b9; }
-  @media(max-width:520px) { .card{padding:20px 16px} .grid{grid-template-columns:1fr} h1{font-size:22px} }
+  @media(max-width:600px) {
+    .card{padding:20px 16px}
+    .grid, .grid-3{grid-template-columns:1fr}
+    h1{font-size:22px}
+  }
 </style>
 </head>
 <body>
 <main class="card">
   <h1>🛍️ แบบฟอร์มสั่งซื้อสินค้า</h1>
-  <p class="intro">กรอกข้อมูลลูกค้าและรายการสินค้าที่ต้องการสั่งซื้อ</p>
+  <p class="intro">กรอกข้อมูลลูกค้าและรายการสินค้า (ProductID, Productname, price)</p>
 
   <form id="orderForm">
     <label for="orderDate">วันที่สั่งซื้อ <span class="required">*</span></label>
@@ -67,14 +78,31 @@
       </div>
     </div>
 
-    <div class="grid">
+    <div class="grid-3">
       <div>
-        <label for="productCode">รหัสสินค้า <span class="required">*</span></label>
-        <input id="productCode" name="productCode" required placeholder="กรอกรหัสสินค้า">
+        <label for="productId">ProductID <span class="required">*</span></label>
+        <input id="productId" name="ProductID" required placeholder="เช่น P001">
       </div>
+      <div>
+        <label for="productName">Productname <span class="required">*</span></label>
+        <input id="productName" name="Productname" required placeholder="ชื่อสินค้า">
+      </div>
+      <div>
+        <label for="price">price (บาท/หน่วย) <span class="required">*</span></label>
+        <input id="price" name="price" type="number" min="0" step="0.01" required placeholder="0.00">
+      </div>
+    </div>
+
+    <div class="grid">
       <div>
         <label for="quantity">จำนวนที่สั่ง <span class="required">*</span></label>
         <input id="quantity" name="quantity" type="number" min="1" step="1" required value="1">
+      </div>
+      <div style="display:flex; align-items:flex-end;">
+        <div class="summary-box" style="width:100%;">
+          <span>ยอดรวมโดยประมาณ</span>
+          <strong id="totalPrice">0.00 บาท</strong>
+        </div>
       </div>
     </div>
 
@@ -100,8 +128,20 @@
   const webhookInput = document.getElementById('webhookUrl');
   const statusBox = document.getElementById('status');
   const submitBtn = document.getElementById('submitBtn');
+  const priceInput = document.getElementById('price');
+  const quantityInput = document.getElementById('quantity');
+  const totalPriceEl = document.getElementById('totalPrice');
 
-  // เก็บ URL ไว้เฉพาะในหน้าเว็บนี้ ไม่เก็บข้อมูล LINE ID หรือข้อมูลลูกค้าใน localStorage
+  function updateTotal() {
+    const price = Number(priceInput.value);
+    const qty = Number(quantityInput.value);
+    const total = (Number.isFinite(price) && price >= 0 ? price : 0) * (Number.isFinite(qty) && qty > 0 ? qty : 0);
+    totalPriceEl.textContent = total.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' บาท';
+  }
+  priceInput.addEventListener('input', updateTotal);
+  quantityInput.addEventListener('input', updateTotal);
+  updateTotal();
+
   webhookInput.addEventListener('change', () => {
     webhookInput.dataset.configured = webhookInput.value.trim() ? 'yes' : 'no';
   });
@@ -120,6 +160,12 @@
       return;
     }
 
+    const productId = document.getElementById('productId').value.trim();
+    const productName = document.getElementById('productName').value.trim();
+    const price = Number(priceInput.value);
+    const quantity = Number(quantityInput.value);
+    const totalPrice = price * quantity;
+
     const payload = {
       submissionId: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2),
       orderDate: document.getElementById('orderDate').value,
@@ -129,8 +175,11 @@
         phone: document.getElementById('customerPhone').value.trim(),
         email: document.getElementById('customerEmail').value.trim()
       },
-      productCode: document.getElementById('productCode').value.trim(),
-      quantity: Number(document.getElementById('quantity').value),
+      ProductID: productId,
+      Productname: productName,
+      price: price,
+      quantity: quantity,
+      totalPrice: totalPrice,
       note: document.getElementById('note').value.trim(),
       source: 'html-order-form'
     };
@@ -149,9 +198,12 @@
       if (!response.ok) throw new Error('HTTP ' + response.status);
       statusBox.className = 'status ok';
       statusBox.textContent = 'ส่งคำสั่งซื้อแล้ว หากระบบ n8n ทำงานปกติ ข้อมูลจะถูกส่งไปประมวลผลต่อ';
-      document.getElementById('productCode').value = '';
-      document.getElementById('quantity').value = '1';
+      document.getElementById('productId').value = '';
+      document.getElementById('productName').value = '';
+      priceInput.value = '';
+      quantityInput.value = '1';
       document.getElementById('note').value = '';
+      updateTotal();
     } catch (error) {
       statusBox.className = 'status err';
       statusBox.textContent = 'ส่งข้อมูลไม่สำเร็จ กรุณาตรวจสอบ Webhook URL, สถานะ Workflow ใน n8n และการตั้งค่า CORS แล้วลองอีกครั้ง';
