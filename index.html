@@ -35,6 +35,11 @@ button{font:inherit;border:0;border-radius:12px;padding:13px 18px;cursor:pointer
 .config summary{cursor:pointer;padding:16px 0 10px;font-size:13px;color:var(--muted)}
 .config label{font-size:12px}
 .config input{font-size:13px}
+[hidden]{display:none!important}
+.code-status{font-size:13px;line-height:1.6;color:var(--muted);overflow-wrap:anywhere}
+.code-status.ok{color:var(--ok);font-weight:700}
+.code-status.dup{color:var(--bad);background:#fff0ef;border-radius:11px;padding:10px 12px}
+.code-status button{padding:6px 12px;margin-top:6px;font-size:13px;background:#fff;border:1px solid var(--line)}
 .footer{font-size:12px;color:var(--muted);text-align:center;padding:0 24px 22px}
 @media(max-width:560px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}form{padding:18px}.hero{padding:22px 16px}.notice{margin:0 18px 18px}}
 </style>
@@ -56,7 +61,9 @@ button{font:inherit;border:0;border-radius:12px;padding:13px 18px;cursor:pointer
         </div>
         <div class="field">
           <label for="productCode">รหัสสินค้า *</label>
-          <input id="productCode" name="productCode" placeholder="เช่น MED001" required maxlength="80">
+          <input id="productCode" name="productCode" placeholder="เช่น MED001" required maxlength="80" autocomplete="off" list="productList">
+          <datalist id="productList"></datalist>
+          <div id="codeStatus" class="code-status" aria-live="polite"></div>
         </div>
         <div class="field">
           <label for="productName">ชื่อสินค้า *</label>
@@ -64,7 +71,8 @@ button{font:inherit;border:0;border-radius:12px;padding:13px 18px;cursor:pointer
         </div>
         <div class="field">
           <label for="category">หมวดสินค้า *</label>
-          <input id="category" name="category" placeholder="เช่น ยาใช้ภายนอก" required maxlength="120">
+          <select id="category" name="category" required></select>
+          <input id="categoryNew" placeholder="พิมพ์หมวดสินค้าใหม่" maxlength="120" aria-label="พิมพ์หมวดสินค้าใหม่" hidden>
         </div>
         <div class="field">
           <label for="costPrice">ราคาทุน (บาท) *</label>
@@ -76,7 +84,8 @@ button{font:inherit;border:0;border-radius:12px;padding:13px 18px;cursor:pointer
         </div>
         <div class="field">
           <label for="unit">หน่วยนับ *</label>
-          <input id="unit" name="unit" placeholder="เช่น กล่อง, ขวด, แผง" required maxlength="60">
+          <select id="unit" name="unit" required></select>
+          <input id="unitNew" placeholder="พิมพ์หน่วยนับใหม่" maxlength="60" aria-label="พิมพ์หน่วยนับใหม่" hidden>
         </div>
         <div class="field">
           <label for="quantity">จำนวนรับเข้า *</label>
@@ -105,11 +114,14 @@ button{font:inherit;border:0;border-radius:12px;padding:13px 18px;cursor:pointer
       <summary>ตั้งค่า URL ของ n8n Webhook</summary>
       <div class="field">
         <label for="webhookUrl">Production Webhook URL</label>
-        <input id="webhookUrl" type="url" placeholder="https://โดเมนของคุณ/webhook/receive-stock" autocomplete="url">
+        <input id="webhookUrl" type="password" readonly placeholder="https://โดเมนของคุณ/webhook/receive-stock" autocomplete="off">
         <div class="help">ใส่ Production URL จาก Node Webhook ใน n8n ไม่ใช่ URL /webhook-test/ และอย่าใส่ URL ของหน้าเว็บฟอร์มในช่องนี้</div>
       </div>
+      <label for="pin">รหัสสำหรับบันทึกหรือแก้ไข URL</label>
+      <input id="pin" type="password" inputmode="numeric" autocomplete="off">
       <div class="actions">
-        <button class="reset" id="saveUrl" type="button">บันทึก URL ในเบราว์เซอร์นี้</button>
+        <button class="reset" id="unlockUrl" type="button">ปลดล็อกเพื่อแก้ไข</button>
+        <button class="reset" id="saveUrl" disabled type="button">บันทึก URL ในเบราว์เซอร์นี้</button>
       </div>
     </details>
     <div class="footer">ข้อมูลจะถูกส่งไปยัง n8n และบันทึกลง Google Sheets เมื่อ Workflow ตั้งค่าและเปิดใช้งานแล้ว</div>
@@ -140,7 +152,23 @@ button{font:inherit;border:0;border-radius:12px;padding:13px 18px;cursor:pointer
   const savedUrl = localStorage.getItem(STORAGE_URL);
   if (savedUrl) urlInput.value = savedUrl;
   $('receivedDate').value = new Date().toLocaleDateString('en-CA');
+  const PIN_HASH = '8d42c31bdcaf663f3e671effb6533d1614ca2d50ce13a1bb1077f88b3ede35bf';
+  function lockUrl(locked) {
+    urlInput.readOnly = locked;
+    urlInput.type = locked ? 'password' : 'url';
+    $('saveUrl').disabled = locked;
+  }
+  $('unlockUrl').addEventListener('click', async () => {
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode($('pin').value));
+    const hex = [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
+    $('pin').value = '';
+    if (hex !== PIN_HASH) return show('bad', 'รหัสไม่ถูกต้อง');
+    lockUrl(false);
+    urlInput.focus();
+    show('ok', 'ปลดล็อกแล้ว แก้ไข URL แล้วกดบันทึก');
+  });
   $('saveUrl').addEventListener('click', () => {
+    if (urlInput.readOnly) return;
     const value = urlInput.value.trim();
     if (!value) return show('bad', 'กรุณาวาง Production Webhook URL ก่อน');
     try {
@@ -148,24 +176,139 @@ button{font:inherit;border:0;border-radius:12px;padding:13px 18px;cursor:pointer
       if (!['https:', 'http:'].includes(u.protocol)) throw new Error();
     } catch (_) { return show('bad', 'URL ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง'); }
     localStorage.setItem(STORAGE_URL, value);
+    lockUrl(true);
     show('ok', 'บันทึก URL ในเบราว์เซอร์นี้แล้ว');
+    loadProducts();
   });
+
+  // ---- dropdown + ตรวจรหัสสินค้าซ้ำ ----
+  const ADD = '__add__';
+  const LISTS = {
+    category: ['ยาสามัญประจำบ้าน','ยาใช้ภายนอก','ยาอันตราย','วิตามินและอาหารเสริม','เวชสำอาง','อุปกรณ์ทางการแพทย์'],
+    unit: ['กล่อง','ขวด','แผง','หลอด','ซอง','เม็ด','ชิ้น']
+  };
+  let products = null; // null = ยังไม่มีข้อมูลจากชีต
+  let loadError = '';
+  const norm = v => String(v ?? '').trim().toUpperCase();
+
+  function stored(key) {
+    try { return JSON.parse(localStorage.getItem('pharmacy_list_' + key)) || []; } catch (_) { return []; }
+  }
+  function fillList(key) {
+    const select = $(key), current = select.value;
+    const values = [...new Set([...LISTS[key], ...stored(key), ...(products || []).map(p => p[key])]
+      .map(v => String(v ?? '').trim()).filter(Boolean))];
+    select.replaceChildren(new Option('-- เลือก --', ''), ...values.map(v => new Option(v, v)),
+      new Option('+ ไม่มีในรายการ พิมพ์เพิ่ม', ADD));
+    select.value = [...values, ADD].includes(current) ? current : '';
+  }
+  function toggleNew(key) {
+    const adding = $(key).value === ADD, box = $(key + 'New');
+    box.hidden = !adding;
+    box.required = adding;
+    if (!adding) box.value = '';
+    return adding;
+  }
+  const getValue = key => ($(key).value === ADD ? $(key + 'New').value : $(key).value).trim();
+  function setValue(key, value) {
+    if (!value) return;
+    if (![...$(key).options].some(o => o.value === value)) $(key).add(new Option(value, value), $(key).options.length - 1);
+    $(key).value = value;
+    toggleNew(key);
+  }
+  function remember(key, value) {
+    try { localStorage.setItem('pharmacy_list_' + key, JSON.stringify([...new Set([...stored(key), value])])); } catch (_) {}
+  }
+
+  // ใช้โดเมนเดียวกับ Webhook บันทึก แต่ path ท้ายเป็น /products
+  const productsUrl = () => getWebhookUrl() ? new URL('products', getWebhookUrl()).href : '';
+
+  async function loadProducts() {
+    products = null; loadError = '';
+    try {
+      const url = productsUrl();
+      if (!url) throw new Error('ยังไม่ได้ตั้งค่า Webhook URL');
+      const res = await fetch(url, {headers: {'ngrok-skip-browser-warning': '1'}, cache: 'no-store'});
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!Array.isArray(data.products)) throw new Error('รูปแบบข้อมูลไม่ถูกต้อง');
+      products = data.products;
+    } catch (err) { loadError = err.message || 'เชื่อมต่อไม่ได้'; }
+    fillList('category'); fillList('unit');
+    $('productList').replaceChildren(...(products || []).map(p =>
+      new Option(p.productName || '', p.productCode)));
+  }
+
+  function checkCode() {
+    const box = $('codeStatus'), code = norm($('productCode').value);
+    box.className = 'code-status';
+    box.replaceChildren();
+    if (!code) return;
+    if (!products) return; // ดึงรายการไม่ได้: ไม่แสดงอะไร ให้ n8n จัดการตอนบันทึก
+    const found = products.find(p => norm(p.productCode) === code);
+    if (!found) {
+      box.classList.add('ok');
+      box.textContent = '✔ รหัสนี้ยังไม่ซ้ำ ใช้ได้';
+      return;
+    }
+    box.classList.add('dup');
+    const lines = ['พบรหัสซ้ำในระบบ', 'รหัสสินค้า: ' + found.productCode,
+      'ชื่อสินค้า: ' + (found.productName || '—'), 'หมวดสินค้า: ' + (found.category || '—')];
+    lines.forEach(t => box.append(Object.assign(document.createElement('div'), {textContent: t})));
+    const use = Object.assign(document.createElement('button'), {type: 'button', textContent: 'ใช้ข้อมูลสินค้านี้'});
+    use.onclick = () => {
+      $('productName').value = found.productName || '';
+      setValue('category', found.category);
+      setValue('unit', found.unit);
+    };
+    box.append(use);
+  }
+
+  ['category','unit'].forEach(key => {
+    fillList(key);
+    $(key).addEventListener('change', () => { if (toggleNew(key)) $(key + 'New').focus(); });
+  });
+  let confirmedCode = ''; // รหัสที่แจ้งเตือนไปแล้ว กดบันทึกอีกครั้งเพื่อยืนยัน
+  const clearCheck = () => {
+    confirmedCode = '';
+    $('codeStatus').className = 'code-status';
+    $('codeStatus').replaceChildren();
+  };
+  $('productCode').addEventListener('input', clearCheck);
+  form.addEventListener('reset', () => setTimeout(() => {
+    toggleNew('category'); toggleNew('unit'); clearCheck();
+    $('receivedDate').value = new Date().toLocaleDateString('en-CA');
+  }));
+  loadProducts();
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const url = getWebhookUrl();
     if (!url) return show('bad', 'ยังไม่ได้ตั้งค่า Webhook URL กรุณาเปิดหัวข้อ “ตั้งค่า URL ของ n8n Webhook” แล้วใส่ Production URL');
-    if (!form.reportValidity()) return;
+    if (!form.reportValidity() || submitBtn.disabled) return;
+    const code = norm($('productCode').value);
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'กำลังตรวจรหัสสินค้า...';
+    await loadProducts();
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'บันทึกรับสินค้าเข้า';
+    if (code !== norm($('productCode').value)) return;
+    checkCode();
+    const isNew = products && !products.some(p => norm(p.productCode) === code);
+    if (products && !isNew && confirmedCode !== code) {
+      confirmedCode = code;
+      return show('info', 'รหัสสินค้าซ้ำ ยังไม่ได้บันทึก ตรวจสอบข้อมูลใต้ช่องรหัสสินค้า แล้วกดบันทึกอีกครั้งเพื่อยืนยัน');
+    }
     const payload = {
       submissionId: currentSubmissionId,
       receivedDate: $('receivedDate').value,
       productCode: $('productCode').value.trim(),
       productName: $('productName').value.trim(),
-      category: $('category').value.trim(),
+      category: getValue('category'),
       detail: $('detail').value.trim(),
       costPrice: $('costPrice').value,
       sellingPrice: $('sellingPrice').value,
-      unit: $('unit').value.trim(),
+      unit: getValue('unit'),
       quantity: $('quantity').value,
       image: $('image').value.trim(),
       status: 'Pending'
@@ -187,9 +330,12 @@ button{font:inherit;border:0;border-radius:12px;padding:13px 18px;cursor:pointer
       if (result.duplicate) {
         show('ok', 'รายการนี้ถูกบันทึกไว้แล้ว ระบบไม่ได้เพิ่มข้อมูลซ้ำ รหัส: ' + (result.receiptId || '—'));
       } else {
-        show('ok', (result.message || 'บันทึกข้อมูลเรียบร้อยแล้ว') + ' รหัสรายการ: ' + (result.receiptId || '—'));
+        show('ok', (result.message || 'บันทึกข้อมูลเรียบร้อยแล้ว') + ' รหัสรายการ: ' + (result.receiptId || '—') + (isNew ? ' ✔ รหัสสินค้าไม่ซ้ำ' : ''));
       }
+      remember('category', payload.category);
+      remember('unit', payload.unit);
       form.reset();
+      loadProducts();
       $('receivedDate').value = new Date().toLocaleDateString('en-CA');
       currentSubmissionId = makeId();
     } catch (err) {
