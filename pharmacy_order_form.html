@@ -3,6 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+  const params = new URLSearchParams(window.location.search);
+if (params.get('ProductID')) document.getElementById('productId').value = params.get('ProductID');
+if (params.get('Productname')) document.getElementById('productName').value = params.get('Productname');
+if (params.get('price')) {
+  document.getElementById('price').value = params.get('price');
+  updateTotal();
+}
+  </script>
 <title>แบบฟอร์มสั่งซื้อสินค้า</title>
 <style>
   :root { --blue:#5aa9e6; --pink:#ffe6f0; --ink:#263238; }
