@@ -1,6 +1,6 @@
-from pathlib import Path
-
-html = r'''<!DOCTYPE html>
+pharmacy_order_form_customer_details.html
+100%
+<!DOCTYPE html>
 <html lang="th">
 <head>
 <meta charset="UTF-8">
@@ -8,7 +8,7 @@ html = r'''<!DOCTYPE html>
 <title>แบบฟอร์มสั่งซื้อสินค้า</title>
 <style>
   :root { --blue:#5aa9e6; --pink:#ffe6f0; --ink:#263238; }
-  * { box-sizing:border-box; }
+  *, *::before, *::after { box-sizing:border-box; }
   body {
     margin:0; padding:24px 14px; font-family:Tahoma,Arial,sans-serif;
     background:linear-gradient(135deg,#e8f5ff,#fff0f6); color:var(--ink);
@@ -165,8 +165,4 @@ html = r'''<!DOCTYPE html>
 </script>
 </body>
 </html>
-'''
-
-path = Path("/mnt/data/pharmacy_order_form_customer_details.html")
-path.write_text(html, encoding="utf-8")
-print(f"สร้างไฟล์เรียบร้อย: {path}")
+กำลังแสดง pharmacy_order_form_customer_details.html
